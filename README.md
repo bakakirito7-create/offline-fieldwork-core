@@ -1,6 +1,6 @@
 # Offline Fieldwork Core
 
-**Version:** `0.1.0-alpha.1` — experimental, not for production or sensitive data.
+**Version:** `0.1.0-alpha.2-dev` (development branch, unreleased) — experimental, not for production or sensitive data.
 
 A small, dependency-free browser toolkit and demonstration application for offline field photo documentation, location capture, watermarks, local storage, and portable exports. Intended for surveys, inspections and activity logs where connectivity is unreliable. It is currently a reference implementation with shared browser state, not a stable npm SDK or a general-purpose survey form builder.
 
@@ -44,7 +44,7 @@ Node.js 22+ recommended. Optional browser smoke test: install Python Playwright 
 
 - No server, cloud sync, authentication, production data migration, encrypted backups, reverse geocoding, or general record-form system.
 - ZIP uses stored entries, at most 256 MiB / 5,000 entries; input image files are limited to 25 MiB. Large photos and backups may exceed mobile memory or storage quota.
-- Backups are portable only within this alpha format. Use one tab, and do not rely on the demo for sole copies of important data. The latest original image, not every original, is included in full backup. Checksums detect corruption, not malicious alteration.
+- Backups are portable only within this alpha format. This development branch requires Web Locks in a secure context for a single active editing tab. Close other tabs (including older alpha.1 pages) before use; reload to transfer ownership. Older versions do not participate in the lock. Database and backup format remain unchanged. Do not rely on the demo for sole copies of important data. The latest original image, not every original, is included in full backup. Checksums detect corruption, not malicious alteration.
 - Initial mobile and browser checks passed; broader compatibility, stress tests and security review remain pending. See [roadmap](ROADMAP.md).
 
 Try the [voluntary field trial](docs/field-trial.md) and report actual results through [GitHub Issues](https://github.com/bakakirito7-create/offline-fieldwork-core/issues/new/choose).
