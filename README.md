@@ -47,6 +47,8 @@ Node.js 22+ recommended. Optional browser smoke test: install Python Playwright 
 - Backups are portable only within this alpha format. Use one tab, and do not rely on the demo for sole copies of important data. The latest original image, not every original, is included in full backup. Checksums detect corruption, not malicious alteration.
 - Initial mobile and browser checks passed; broader compatibility, stress tests and security review remain pending. See [roadmap](ROADMAP.md).
 
+Try the [voluntary field trial](docs/field-trial.md) and report actual results through [GitHub Issues](https://github.com/bakakirito7-create/offline-fieldwork-core/issues/new/choose).
+
 Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md). License: [MIT](LICENSE).
 
 ## Bahasa Indonesia
