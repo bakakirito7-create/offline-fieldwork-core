@@ -69,3 +69,9 @@ The alpha is suitable for review and experimental testing only. Stable `v0.1.0` 
 6. Test recoverable trash, date filtering, paging, and local storage pressure. Test 25, 100 and 250 real but non-sensitive photos. Export in smaller batches if required.
 7. Test offline reload after service worker activates, update to a new cache version, and check that IndexedDB remains intact.
 8. Run CI and review every failure. Do not publish a stable release until regressions and security checks pass.
+
+## Alpha.2 development branch (unreleased)
+
+- [PR #3](https://github.com/bakakirito7-create/offline-fieldwork-core/pull/3) contains the exclusive editing-session lock, atomic trash guard and stricter backup validation.
+- [CI run 49134672265](https://github.com/bakakirito7-create/offline-fieldwork-core/actions/runs/49134672265) and [CI run 49135329768](https://github.com/bakakirito7-create/offline-fieldwork-core/actions/runs/49135329768): core and Chromium smoke jobs passed for the initial storage guard and backup-validation commits respectively. These are synthetic browser tests, not new physical phone results.
+- Subsequent compatibility and transaction-abort regression changes require their own CI result. Actual mobile quota exhaustion, cross-browser Web Locks support, upgrade/cache transitions and additional security review remain pending. Do not merge to the live demo until release gates are reviewed.

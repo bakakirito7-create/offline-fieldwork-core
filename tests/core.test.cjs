@@ -1,7 +1,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');const {webcrypto}=require('node:crypto');
 const root=path.resolve(__dirname,'..');const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const ctx=vm.createContext({Blob,File,TextEncoder,TextDecoder,crypto:webcrypto,console,Uint8Array,Uint32Array,DataView,Map,Set,Array,Date,Number,Error,JSON});
-vm.runInContext(read('src/archive.js')+'\n'+read('src/validation.js')+'\nfunction validCoord(lat,lon){return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180}\n'+read('src/exif.js')+'\nglobalThis.api={crc32,zipWrite,zipRead,safePath,sha,validIdentity,validBackupRecord,validBackupDraft,readExif};',ctx);
+vm.runInContext(read('src/archive.js')+'\n'+read('src/validation.js')+'\nfunction validCoord(lat,lon){return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180}\n'+read('src/exif.js')+'\nglobalThis.api={crc32,zipWrite,zipRead,safePath,sha,validIdentity,validBackupRecord,validBackupDraft,validBackupManifest,readExif};',ctx);
 const a=ctx.api; const enc=new TextEncoder();const blob=s=>new Blob([s]);
 const f={mode:'Field survey',context:'Inspection',site:'Site A',area:'',block:'',point:'',activity:'',place:'',quality:'0.82'};
 const id='12345678-1234-4123-8123-123456789abc';const hash='a'.repeat(64);const now='2026-12-13T00:00:00Z';
@@ -13,3 +13,14 @@ test('identity and backup record schema',()=>{assert.equal(a.validIdentity(f),tr
 test('draft schema rejects non-image and invalid fields',()=>{const d={id:'active',source:{id,received_at:now,from:'gallery',fields:f},fields:f,selected:null,exif:null},o={path:'draft/original.bin',name:'example.jpg',mime:'image/jpeg',bytes:2,sha256:hash};assert.equal(a.validBackupDraft(d,o),true);assert.equal(a.validBackupDraft(d,{...o,mime:'text/html'}),false);assert.equal(a.validBackupDraft(d,{...o,bytes:0}),false);assert.equal(a.validBackupDraft({...d,selected:{source:'manual',lat:0,lon:181}},o),false);});
 test('EXIF parser fails safely on malformed and non-JPEG files',async()=>{for(const f of [new File(['not JPEG'],'x.jpg',{type:'image/jpeg'}),new File(['not PNG'],'x.png',{type:'image/png'}),new File([Uint8Array.from([255,216,255,225,255,255])],'x.jpg',{type:'image/jpeg'})])assert.equal(Object.keys(await a.readExif(f)).length,0);});
 test('demo references local files, IDs unique, cache includes all scripts',()=>{const html=read('index.html'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);for(const [,file] of html.matchAll(/<script src="([^"]+)"/g)){assert.ok(fs.existsSync(path.join(root,file)));assert.ok(read('sw.js').includes('./'+file));}for(const file of ['src/app.js','src/protection.js'])for(const [,id] of read(file).matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(id),`missing ${id}`);assert.ok(!/\b(?:src|href)="https?:\/\//.test(html));});
+
+test('backup manifest rejects duplicate IDs and paths, reserved paths and trashed drafts',()=>{
+  const m={format:'offline_fieldwork_backup',version:1,active:[record()],trash:[],settings:f};
+  assert.equal(a.validBackupManifest(m),true);
+  assert.equal(a.validBackupManifest({...m,settings:{...f,context:''}}),true); // legacy unfinished UI form
+  const second={...record(),media_id:'12345678-1234-4123-8123-123456789abd',meta:{...record().meta,id:'12345678-1234-4123-8123-123456789abd'}};
+  for(const bad of [null,{...m,version:2},{...m,trash:[record()]},{...m,active:[record(),second]},{...m,active:[{...record(),path:'draft/original.bin'}]}])assert.equal(a.validBackupManifest(bad),false);
+  const draft={id:'active',source:{id,received_at:now,from:'gallery',fields:f},fields:f,selected:null,exif:null,original:{path:'draft/original.bin',name:'example.jpg',mime:'image/jpeg',bytes:2,sha256:hash}};
+  assert.equal(a.validBackupManifest({...m,draft}),true);
+  assert.equal(a.validBackupManifest({...m,active:[],trash:[record()],draft}),false);
+});

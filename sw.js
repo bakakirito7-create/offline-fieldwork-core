@@ -1,5 +1,5 @@
 const CACHE_PREFIX='offline-fieldwork-core:';
-const CACHE=CACHE_PREFIX+'0.1.0-alpha.1';
+const CACHE=CACHE_PREFIX+'0.1.0-alpha.2-dev';
 const ASSETS=['./','./index.html','./style.css','./manifest.webmanifest','./src/archive.js','./src/exif.js','./src/storage.js','./src/validation.js','./src/protection.js','./src/app.js','./src/offline.js','./docs/privacy.md'];
 const allowed=new Set(ASSETS.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
