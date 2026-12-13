@@ -1,0 +1,11 @@
+{
+  "mode": "Field survey",
+  "context": "Example site inspection",
+  "site": "Site A",
+  "area": "Area 1",
+  "block": "Zone 1",
+  "point": "Point 1",
+  "activity": "",
+  "place": "Example region",
+  "quality": "0.82"
+}

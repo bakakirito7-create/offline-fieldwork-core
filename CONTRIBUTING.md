@@ -1,0 +1,3 @@
+# Contributing
+
+Use an issue to describe a bug or proposed change. Fork the repo, create a branch, make focused changes, add tests, and submit a pull request. Run `node --test tests/core.test.cjs` and the browser smoke test where supported. Explain expected behavior, actual behavior, environment and reproduction steps. Use synthetic photos and locations only; never commit real exports, credentials, or company data. Keep the demo dependency-free unless a proposed dependency and license are reviewed. Changes should be compatible with the MIT license. Do not report confidential security vulnerabilities publicly.

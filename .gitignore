@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.zip
+*.log
+__pycache__/
+node_modules/
+exports/
+backups/
+local-data/
+playwright-report/
+test-results/

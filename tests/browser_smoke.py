@@ -1,0 +1,57 @@
+"""Optional integration smoke test, using only synthetic data. Requires Playwright Chromium."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from zipfile import ZipFile
+import json
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def main():
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
+    thread = Thread(target=server.serve_forever, daemon=True); thread.start()
+    url = f'http://127.0.0.1:{server.server_port}/'
+    try:
+        with TemporaryDirectory() as tmp, sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            context = browser.new_context(accept_downloads=True, geolocation={'latitude': 1.0, 'longitude': 2.0}, permissions=['geolocation'], viewport={'width': 390, 'height': 844})
+            page = context.new_page(); errors = []; page.on('pageerror', lambda error: errors.append(str(error)))
+            page.on('dialog', lambda dialog: dialog.accept())
+            page.goto(url); expect(page.locator('#global')).to_contain_text('Siap digunakan', timeout=10000)
+            expect(page.locator('#offlineStatus')).to_contain_text('Cache aplikasi siap', timeout=20000)
+            page.locator('#site').fill('Synthetic site'); page.locator('#context').fill('Synthetic inspection')
+            # Generate a synthetic JPEG inside the browser, with no EXIF.
+            data = page.evaluate("""() => {const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d');x.fillStyle='#316040';x.fillRect(0,0,640,480);return c.toDataURL('image/jpeg').split(',')[1]}""")
+            import base64
+            photo = {'name':'sample.jpg','mimeType':'image/jpeg','buffer':base64.b64decode(data)}
+            page.locator('#galfile').set_input_files(photo)
+            expect(page.locator('#storage')).to_contain_text('1 foto aktif', timeout=15000)
+            expect(page.locator('#preview')).to_be_visible()
+            page.locator('#context').fill('Second inspection'); page.locator('#auto').check(); page.locator('#camfile').set_input_files(photo)
+            expect(page.locator('#storage')).to_contain_text('2 foto aktif', timeout=30000)
+            expect(page.locator('#gpsState')).to_contain_text('1.000000, 2.000000')
+            page.reload(); expect(page.locator('#preview')).to_be_visible(timeout=15000); expect(page.locator('#storage')).to_contain_text('2 foto aktif')
+            with page.expect_download() as d: page.locator('#export').click()
+            jpath = Path(tmp)/'metadata.json'; d.value.save_as(jpath); doc=json.loads(jpath.read_text()); assert len(doc['records'])==2; assert {r['context'] for r in doc['records']}=={'Synthetic inspection','Second inspection'}; assert any(r['location'] and r['location']['source']=='device' for r in doc['records'])
+            with page.expect_download() as d: page.locator('#batchAll').click()
+            zpath=Path(tmp)/'photos.zip'; d.value.save_as(zpath)
+            with ZipFile(zpath) as z: assert z.testzip() is None; assert len(json.loads(z.read('manifest.json'))['records'])==2
+            page.locator('#selectAll').click(); page.locator('#trashSelected').click(); expect(page.locator('#storage')).to_contain_text('0 foto aktif'); expect(page.locator('#trashCount')).to_contain_text('2 foto')
+            page.locator('#trashCount').click(); page.locator('#trashList button').first.click(); expect(page.locator('#storage')).to_contain_text('1 foto aktif')
+            with page.expect_download() as d: page.locator('#backup').click()
+            backup=Path(tmp)/'backup.zip'; d.value.save_as(backup)
+            with ZipFile(backup) as z: assert z.testzip() is None
+            fresh=browser.new_context(accept_downloads=True); other=fresh.new_page(); other.on('dialog',lambda dialog:dialog.accept()); other.on('pageerror',lambda error:errors.append(str(error))); other.goto(url); expect(other.locator('#global')).to_contain_text('Siap digunakan')
+            for _ in range(2):
+                other.locator('#backupFile').set_input_files([]); other.locator('#backupFile').set_input_files(str(backup)); expect(other.locator('#global')).to_contain_text('Restore selesai',timeout=15000); expect(other.locator('#global')).to_contain_text('2 baru' if _ == 0 else '0 baru') ; expect(other.locator('#storage')).to_contain_text('1 foto aktif'); expect(other.locator('#trashCount')).to_contain_text('1 foto')
+            context.set_offline(True); page.reload(); expect(page.locator('#storage')).to_contain_text('1 foto aktif',timeout=15000)
+            assert not errors, errors
+            browser.close()
+            print('Browser smoke PASS (synthetic files and mocked geolocation; not physical Android camera/GPS)')
+    finally:
+        server.shutdown(); server.server_close()
+
+if __name__=='__main__': main()
