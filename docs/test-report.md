@@ -16,20 +16,46 @@
 
 `node --test tests/core.test.cjs`: 7 tests passed, 0 failed. The 250-entry test uses arbitrary synthetic bytes, not actual Android photographs; it is not a mobile performance benchmark.
 
-## Not verified / release gates
+## Initial environment limitations (historical)
 
-Chromium launched in the preparation environment, but navigation to both loopback and an intercepted synthetic HTTPS test origin failed with `ERR_BLOCKED_BY_ADMINISTRATOR`. Therefore the browser smoke test and physical device test are **not passed**. The included browser smoke test uses synthetic JPEGs and simulated geolocation; even when it passes, it does not certify real device GPS or camera capture. The GitHub Actions workflow has not run yet.
+Chromium launched in the preparation environment, but navigation to both loopback and an intercepted synthetic HTTPS test origin failed with `ERR_BLOCKED_BY_ADMINISTRATOR`. No browser integration result was obtained in that preparation environment. Subsequent GitHub CI and maintainer tests are recorded below. The automated browser smoke test uses synthetic JPEGs and simulated geolocation.
+
+## GitHub and maintainer results — 13 December 2026
+
+- Tested source commit: [`ee5c707`](https://github.com/bakakirito7-create/offline-fieldwork-core/commit/ee5c707571b8c04f29a10593dc670971e82954dd).
+- [GitHub Actions run 49131161882](https://github.com/bakakirito7-create/offline-fieldwork-core/actions/runs/49131161882): core and browser jobs completed successfully.
+- [GitHub Pages deployment 49132097608](https://github.com/bakakirito7-create/offline-fieldwork-core/actions/runs/49132097608): successful. Maintainer confirmed the hosted page and offline cache checks passed.
+
+### Mobile functional checks (maintainer-reported, not independently reproduced)
+
+| Check | Result |
+|---|---|
+| Automatic GPS and location permission | PASS |
+| Camera photo capture | PASS |
+| Gallery photo input | PASS |
+| Identity and GPS watermark | PASS |
+| Automatic photo storage | PASS |
+| Recovery after Chrome closes | PASS |
+| Metadata-only JSON export | PASS |
+| Batch photo ZIP download | PASS |
+| Full backup ZIP | PASS |
+| Restore without duplicates | PASS |
+| Move to trash and recover | PASS |
+| Capture and storage while offline | PASS |
+
+**12/12 reported PASS.** No failures reported. Device model, browser version and detailed test logs were not supplied.
+
+## Remaining extended verification
 
 | Scenario | Status |
 |---|---|
-| Actual mobile camera, automatic GPS opt-in, EXIF and manual coordinates | Pending |
-| IndexedDB save, closing/reopening browser, origin isolation | Pending |
-| Service worker initial load, offline reload and updates | Pending |
-| Batch export, backup and restore including draft, duplicates/conflicts | Pending |
-| Trash and restore, filter/page navigation | Pending |
+| EXIF edge cases, GPS denial, manual coordinates across devices | Pending |
+| IndexedDB origin isolation and quota stress | Pending |
+| Service worker version updates and cache eviction | Pending |
+| Backup conflicts, draft edge cases, malformed inputs | Pending |
+| Filter/page navigation stress tests | Pending |
 | Mobile UI and storage limits; 25/100/250 actual photos | Pending |
 | Multiple-tab races and untrusted archive fuzzing | Pending |
-| GitHub Pages deployment and CI result | Pending |
 
 The alpha is suitable for review and experimental testing only. Stable `v0.1.0` requires the release checks below and additional security review. No independent security certification is claimed.
 

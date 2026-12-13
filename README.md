@@ -26,7 +26,7 @@ python -m http.server 8080 --bind 127.0.0.1
 
 Open `http://localhost:8080/` (or `http://127.0.0.1:8080/`). Keep using the same origin. For a phone, use trusted HTTPS hosting or a suitable trusted local HTTPS server; plain HTTP on a LAN IP does not generally qualify for device geolocation or service workers. No build or install is required for the app itself.
 
-For a hosted demo, GitHub Pages can serve the repository root (`main`, `/ (root)`). The demo URL is only available after the maintainer enables and verifies Pages. Wait for the app's offline-cache status, then test a reload without internet. Offline use depends on browser storage retention; the browser can evict data. GPS availability depends on the device and permission.
+For a hosted demo, GitHub Pages can serve the repository root (`main`, `/ (root)`). The [live demo](https://bakakirito7-create.github.io/offline-fieldwork-core/) is hosted on GitHub Pages. Wait for the app's offline-cache status, then test a reload without internet. Offline use depends on browser storage retention; the browser can evict data. GPS availability depends on the device and permission.
 
 ## Try the demo
 
@@ -38,14 +38,14 @@ Use fictitious context such as `Site A` / `Zone 1`. Select a synthetic JPEG, ver
 node --test tests/core.test.cjs
 ```
 
-Node.js 22+ recommended. Optional browser smoke test: install Python Playwright and Chromium, then run `python tests/browser_smoke.py`. See [test report](docs/test-report.md) for what was actually verified and the remaining Android and browser release gates. The CI configuration is included but has not been executed on GitHub.
+Node.js 22+ recommended. Optional browser smoke test: install Python Playwright and Chromium, then run `python tests/browser_smoke.py`. See [test report](docs/test-report.md) for what was actually verified and the remaining Android and browser release gates. The initial GitHub Actions core and browser jobs passed; the maintainer also reported 12/12 mobile checks passed. See the test report for scope and limitations.
 
 ## Limits and roadmap
 
 - No server, cloud sync, authentication, production data migration, encrypted backups, reverse geocoding, or general record-form system.
 - ZIP uses stored entries, at most 256 MiB / 5,000 entries; input image files are limited to 25 MiB. Large photos and backups may exceed mobile memory or storage quota.
 - Backups are portable only within this alpha format. Use one tab, and do not rely on the demo for sole copies of important data. The latest original image, not every original, is included in full backup. Checksums detect corruption, not malicious alteration.
-- Browser/Android end-to-end verification is pending. See [roadmap](ROADMAP.md).
+- Initial mobile and browser checks passed; broader compatibility, stress tests and security review remain pending. See [roadmap](ROADMAP.md).
 
 Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md). License: [MIT](LICENSE).
 
