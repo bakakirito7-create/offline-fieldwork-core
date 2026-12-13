@@ -16,8 +16,8 @@ function mergePending(pending,draft){return new Promise((resolve,reject)=>{const
 function validBackupManifest(m){
   if(!m||m.format!=='offline_fieldwork_backup'||m.version!==1||
      !Array.isArray(m.active)||!Array.isArray(m.trash)||
-     m.active.length+m.trash.length>ZIP_COUNT||
-     (m.settings!=null&&!validIdentity(m.settings)))return false;
+     m.active.length+m.trash.length>ZIP_COUNT)return false;
+  // Settings are optional UI preferences, not photo data. Older exports may contain an unfinished form; restore ignores invalid settings.
   const ids=new Set(),trashIds=new Set(),paths=new Set(['manifest.json','draft/original.bin']);
   for(const [rows,isTrash] of [[m.active,false],[m.trash,true]]){
     for(const r of rows){

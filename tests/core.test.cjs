@@ -14,11 +14,12 @@ test('draft schema rejects non-image and invalid fields',()=>{const d={id:'activ
 test('EXIF parser fails safely on malformed and non-JPEG files',async()=>{for(const f of [new File(['not JPEG'],'x.jpg',{type:'image/jpeg'}),new File(['not PNG'],'x.png',{type:'image/png'}),new File([Uint8Array.from([255,216,255,225,255,255])],'x.jpg',{type:'image/jpeg'})])assert.equal(Object.keys(await a.readExif(f)).length,0);});
 test('demo references local files, IDs unique, cache includes all scripts',()=>{const html=read('index.html'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);for(const [,file] of html.matchAll(/<script src="([^"]+)"/g)){assert.ok(fs.existsSync(path.join(root,file)));assert.ok(read('sw.js').includes('./'+file));}for(const file of ['src/app.js','src/protection.js'])for(const [,id] of read(file).matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(id),`missing ${id}`);assert.ok(!/\b(?:src|href)="https?:\/\//.test(html));});
 
-test('backup manifest rejects duplicate IDs and paths, invalid settings and trashed drafts',()=>{
+test('backup manifest rejects duplicate IDs and paths, reserved paths and trashed drafts',()=>{
   const m={format:'offline_fieldwork_backup',version:1,active:[record()],trash:[],settings:f};
   assert.equal(a.validBackupManifest(m),true);
+  assert.equal(a.validBackupManifest({...m,settings:{...f,context:''}}),true); // legacy unfinished UI form
   const second={...record(),media_id:'12345678-1234-4123-8123-123456789abd',meta:{...record().meta,id:'12345678-1234-4123-8123-123456789abd'}};
-  for(const bad of [null,{...m,version:2},{...m,trash:[record()]},{...m,active:[record(),second]},{...m,settings:{...f,context:''}},{...m,active:[{...record(),path:'draft/original.bin'}]}])assert.equal(a.validBackupManifest(bad),false);
+  for(const bad of [null,{...m,version:2},{...m,trash:[record()]},{...m,active:[record(),second]},{...m,active:[{...record(),path:'draft/original.bin'}]}])assert.equal(a.validBackupManifest(bad),false);
   const draft={id:'active',source:{id,received_at:now,from:'gallery',fields:f},fields:f,selected:null,exif:null,original:{path:'draft/original.bin',name:'example.jpg',mime:'image/jpeg',bytes:2,sha256:hash}};
   assert.equal(a.validBackupManifest({...m,draft}),true);
   assert.equal(a.validBackupManifest({...m,active:[],trash:[record()],draft}),false);

@@ -6,6 +6,7 @@
 - Reject active-photo writes when the same ID already exists in trash within a single IndexedDB transaction.
 - Extend browser regression checks for blocked tabs, ownership transfer and rejected trash resurrection. CI and physical-device results for this branch are pending.
 - Validate backup manifest topology, duplicate IDs and paths, draft/trash conflicts and image decoding/dimensions before database writes. Add regression tests for malformed backup rejection.
+- Preserve legacy backups with unfinished UI settings; omit invalid optional settings in new backups. Add a transaction-abort regression test (not a real quota-exhaustion test).
 - Retain database identity and backup format. Web Locks support is required; close older alpha.1 tabs before testing this build.
 
 ## 0.1.0-alpha.1 — pre-release candidate

@@ -70,6 +70,29 @@ def main():
             empty.locator('#backupFile').set_input_files({'name':'invalid.zip','mimeType':'application/zip','buffer':bytes(broken)})
             expect(empty.locator('#global')).to_contain_text('Gagal:',timeout=15000)
             assert empty.evaluate("""async()=> (await allMetadata()).length===0 && (await allMetadata('trash')).length===0 && !(await transaction('readonly',s=>s.get('active'),'drafts'))""")
+            # Simulate an abort after a write was scheduled: no partial rows may survive.
+            assert empty.evaluate("""async()=>{
+                const id='12345678-1234-4123-8123-123456789abc';
+                let rejected=false;
+                try{await multiTx(['photos','trash','drafts'],t=>{
+                    t.objectStore('photos').add({id,meta:{id},blob:new Blob(['synthetic'])});
+                    t.objectStore('photos').add({id,meta:{id},blob:new Blob(['duplicate'])});
+                })}catch{rejected=true}
+                return rejected && (await allMetadata()).length===0 && (await allMetadata('trash')).length===0;
+            }""")
+            # Verify an unfinished form in an older backup does not invalidate its media.
+            legacy=empty.evaluate("""async data=>{
+                const z=await zipRead(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))]));
+                const m=JSON.parse(await z.get('manifest.json').text());
+                m.settings={...m.settings,context:''};
+                z.set('manifest.json',jblob(m));
+                const zip=await zipWrite([...z].map(([name,blob])=>({name,blob})));
+                return Array.from(new Uint8Array(await zip.arrayBuffer()));
+            }""",base64.b64encode(backup.read_bytes()).decode())
+            empty.locator('#backupFile').set_input_files({'name':'legacy.zip','mimeType':'application/zip','buffer':bytes(legacy)})
+            expect(empty.locator('#global')).to_contain_text('Restore selesai',timeout=15000)
+            expect(empty.locator('#storage')).to_contain_text('1 foto aktif')
+            expect(empty.locator('#trashCount')).to_contain_text('1 foto')
             invalid.close()
             context.set_offline(True); page.reload(); expect(page.locator('#storage')).to_contain_text('1 foto aktif',timeout=15000)
             # Transfer editing ownership only after the active page is closed.
