@@ -53,6 +53,24 @@ def main():
             fresh=browser.new_context(accept_downloads=True); other=fresh.new_page(); other.on('dialog',lambda dialog:dialog.accept()); other.on('pageerror',lambda error:errors.append(str(error))); other.goto(url); expect(other.locator('#global')).to_contain_text('Siap digunakan')
             for _ in range(2):
                 other.locator('#backupFile').set_input_files([]); other.locator('#backupFile').set_input_files(str(backup)); expect(other.locator('#global')).to_contain_text('Restore selesai',timeout=15000); expect(other.locator('#global')).to_contain_text('2 baru' if _ == 0 else '0 baru') ; expect(other.locator('#storage')).to_contain_text('1 foto aktif'); expect(other.locator('#trashCount')).to_contain_text('1 foto')
+            # Rebuild a valid-CRC/SHA backup containing an undecodable JPEG.
+            # A rejected restore must leave an empty target unchanged.
+            invalid=browser.new_context(accept_downloads=True); empty=invalid.new_page()
+            empty.on('dialog',lambda dialog:dialog.accept()); empty.on('pageerror',lambda error:errors.append(str(error)))
+            empty.goto(url); expect(empty.locator('#global')).to_contain_text('Siap digunakan')
+            broken=empty.evaluate("""async data=>{
+                const z=await zipRead(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))]));
+                const m=JSON.parse(await z.get('manifest.json').text());
+                const r=m.active[0],bad=new Blob([new Uint8Array([255,216,255,217])],{type:'image/jpeg'});
+                r.bytes=r.meta.bytes=bad.size;r.sha256=await sha(bad);z.set(r.path,bad);
+                z.set('manifest.json',jblob(m));
+                const zip=await zipWrite([...z].map(([name,blob])=>({name,blob})));
+                return Array.from(new Uint8Array(await zip.arrayBuffer()));
+            }""",base64.b64encode(backup.read_bytes()).decode())
+            empty.locator('#backupFile').set_input_files({'name':'invalid.zip','mimeType':'application/zip','buffer':bytes(broken)})
+            expect(empty.locator('#global')).to_contain_text('Gagal:',timeout=15000)
+            assert empty.evaluate("""async()=> (await allMetadata()).length===0 && (await allMetadata('trash')).length===0 && !(await transaction('readonly',s=>s.get('active'),'drafts'))""")
+            invalid.close()
             context.set_offline(True); page.reload(); expect(page.locator('#storage')).to_contain_text('1 foto aktif',timeout=15000)
             # Transfer editing ownership only after the active page is closed.
             context.set_offline(False); page.close(); blocked.reload()

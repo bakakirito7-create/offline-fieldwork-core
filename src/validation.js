@@ -11,3 +11,26 @@ function validBackupRecord(r){const m=r?.meta,i=m?.identity;return !!m&&!!i&&typ
 function validBackupDraft(d,o){const s=d?.source;return !!s&&d.id==='active'&&typeof s.id==='string'&&ID_RE.test(s.id)&&dateOK(s.received_at)&&['camera','gallery'].includes(s.from)&&validIdentity(s.fields)&&validIdentity(d.fields)&&posOK(d.selected)&&posOK(d.exif)&&[s.photo_time,s.offset].every(v=>v==null||textOK(v))&&o?.path==='draft/original.bin'&&textOK(o.name,255)&&imageOK(o.mime==='application/octet-stream'?'':o.mime)&&Number.isInteger(o.bytes)&&o.bytes>0&&o.bytes<=25*1024*1024&&hashOK(o.sha256);}
 /* Recheck both stores in the same write transaction, including races with other tabs. */
 function mergePending(pending,draft){return new Promise((resolve,reject)=>{const t=db.transaction(['photos','trash','drafts'],'readwrite'),a=t.objectStore('photos'),b=t.objectStore('trash'),d=t.objectStore('drafts');let failure=null;const abort=()=>{failure=Error('Database changed during restore; retry');t.abort()};t.oncomplete=resolve;t.onabort=()=>reject(failure||t.error||Error('aborted'));t.onerror=()=>reject(t.error);for(const entry of pending){const x=a.getKey(entry.row.id),y=b.getKey(entry.row.id);let count=0;const check=()=>{if(++count!==2)return;if(x.result!==undefined||y.result!==undefined){abort();return}t.objectStore(entry.store).add(entry.row)};x.onsuccess=check;y.onsuccess=check}if(draft){const q=d.getKey('active');q.onsuccess=()=>{if(q.result!==undefined){abort();return}d.add(draft)}}});}
+
+/* Check the complete manifest topology before reading or writing any media. */
+function validBackupManifest(m){
+  if(!m||m.format!=='offline_fieldwork_backup'||m.version!==1||
+     !Array.isArray(m.active)||!Array.isArray(m.trash)||
+     m.active.length+m.trash.length>ZIP_COUNT||
+     (m.settings!=null&&!validIdentity(m.settings)))return false;
+  const ids=new Set(),trashIds=new Set(),paths=new Set(['manifest.json','draft/original.bin']);
+  for(const [rows,isTrash] of [[m.active,false],[m.trash,true]]){
+    for(const r of rows){
+      if(!validBackupRecord(r)||r.media_id!==r.media_id.toLowerCase()||
+         ids.has(r.media_id)||paths.has(r.path))return false;
+      ids.add(r.media_id);paths.add(r.path);
+      if(isTrash)trashIds.add(r.media_id);
+    }
+  }
+  if(m.draft!=null){
+    if(!validBackupDraft(m.draft,m.draft.original)||
+       m.draft.source.id!==m.draft.source.id.toLowerCase()||
+       trashIds.has(m.draft.source.id))return false;
+  }
+  return true;
+}
